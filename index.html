@@ -8,56 +8,120 @@
 <div class="panel" id="caption">Explore the mine-to-gold process: ore mining → crushing → grinding → pre-leach → carbon-in-leach → elution / electrowinning → doré.</div><div id="hint">Drag to orbit · Scroll to zoom · Right-drag to pan</div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import * as THREE from 'three';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb4c2);scene.fog=new THREE.Fog(0x9bb4c2,100,260);
-const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,600);camera.position.set(95,75,110);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.querySelector('#view').appendChild(renderer.domElement);
-const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,4,0);controls.enableDamping=true;
-scene.add(new THREE.HemisphereLight(0xdceeff,0x52604b,2));const sun=new THREE.DirectionalLight(0xffe6bd,3);sun.position.set(-50,90,45);sun.castShadow=true;scene.add(sun);
-const mat=(c,r=.75,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const ground=mat(0x66745b),concrete=mat(0x9aa5a8),steel=mat(0x71818c,.38,.7),gold=mat(0xc79a43,.4,.55),blue=mat(0x347f91,.45,.2),dark=mat(0x283b48),white=mat(0xd2d8d8),ore=mat(0x75644e),green=mat(0x455f43);
-function box(x,y,z,sx,sy,sz,m=concrete,parent=scene){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
-function cyl(x,y,z,rt,rb,h,m=steel,parent=scene,n=24){let o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
-function label(t,x,y,z){let c=document.createElement('canvas');c.width=512;c.height=90;let g=c.getContext('2d');g.fillStyle='#071522dd';g.fillRect(0,0,512,90);g.fillStyle='#f1d18b';g.font='bold 34px Arial';g.fillText(t,18,58);let tex=new THREE.CanvasTexture(c);let s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true}));s.position.set(x,y,z);s.scale.set(12,2.1,1);s.userData.label=true;scene.add(s);return s}
-function tank(x,z,r=4,h=6,name='CIL Tank'){cyl(x,h/2,z,r,r,h,steel);cyl(x,h+.12,z,r*.98,r*.98,.25,gold);cyl(x,.2,z,r*.98,r*.98,.4,dark);cyl(x,h+1.2,z,.22,.22,2,steel);box(x,h+2.25,z,.5,.18,.5,gold);let arm=box(x,h+1.25,z, r*1.45,.14,.22,gold);arm.userData.spin=true;label(name,x,h+4,z);return arm}
-function road(points,w=3){let curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));let mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,80,w,8,false),mat(0x8d897b));scene.add(mesh)}
-// site pad and terrain
-box(0,-1,0,190,2,150,ground);
-for(let i=0;i<6;i++){let y=i*2.4;let ring=new THREE.Mesh(new THREE.RingGeometry(17+i*4,20+i*4,64),mat(0x8c765b));ring.rotation.x=-Math.PI/2;ring.position.set(-58,y*.16,-34);scene.add(ring);box(-58,-.2+y*.1,-34,1,.2,1,ore)}
-label('OPEN PIT MINE',-58,19,-34);road([[-80,.3,-55],[-72,.4,-40],[-55,.5,-25],[-35,.5,-17]]);
-// haul truck and excavator
-function truck(x,z){let g=new THREE.Group();g.position.set(x,0,z);box(0,1.3,0,6,1.5,3,ore,g);box(-1,2.4,-.2,2.3,1.5,2.5,blue,g);for(let xx of [-2,2])for(let zz of [-1.7,1.7])cyl(xx,.65,zz,.65,.65,.45,dark,g,16).rotation.z=Math.PI/2;scene.add(g);return g}
-truck(-70, -48);truck(-45,-28);
-box(-49,1,-32,2,5,2,gold);box(-45,3,-30,8,.35,.35,gold);
-// crushing area
-box(-30,1,-15,18,2,13,concrete);box(-30,6,-15,10,9,7,steel);cyl(-30,12,-15,3,3,2,gold);label('PRIMARY CRUSHER',-30,16,-15);
-box(-12,3,-15,15,1,2,blue);cyl(-8,1,-15,3,3,5,steel);label('ORE STOCKPILE',-10,8,-24);
-// grinding
-box(5,1,-15,22,2,15,concrete);cyl(5,4,-15,5,5,9,steel).rotation.z=Math.PI/2;cyl(5,4,-20,1.3,1.3,.4,gold);label('GRINDING MILL',5,12,-15);
-for(let i=0;i<2;i++){cyl(17+i*5,3,-12,2.1,2.1,5,blue);cyl(17+i*5,6,-12,2.4,2.4,.3,steel)}label('CYCLONES',21,10,-12);
-// pre-leach + CIL line
-box(38,0,4,60,1,30,concrete);cyl(30,4,0,5,5,7,blue);label('PRE-LEACH TANK',30,10,0);
-const agitators=[];for(let i=0;i<7;i++){let x=42+i*7;agitators.push(tank(x,0,3.1,6,'CIL TANK '+(i+1)));box(x,0,5,5,.4,1,blue)}
-label('CARBON-IN-LEACH (CIL)',63,15,-8);
-// pumps and reagent
-for(let i=0;i<3;i++){box(38+i*3,1,15,2,2,2,blue);cyl(38+i*3,2.5,15,.7,.7,1,steel)}label('REAGENT & PUMP AREA',42,7,19);
-// carbon handling / elution / gold room
-box(100,1,-1,22,2,18,concrete);box(96,5,-2,10,7,10,steel);cyl(105,4,3,2,2,6,gold);label('CARBON SCREEN / ELUTION',100,11,-10);
-box(120,2,-1,12,4,10,dark);label('ELECTROWINNING',120,9,-8);box(137,2,-1,10,4,10,gold);label('SECURE GOLD ROOM',137,9,-8);
-// tailings
-cyl(105,1,35,7,7,2,blue);cyl(105,3,35,6,6,3,steel);label('TAILINGS THICKENER',105,8,35);
-const pond=new THREE.Mesh(new THREE.CircleGeometry(15,48),blue);pond.rotation.x=-Math.PI/2;pond.position.set(139,.15,38);scene.add(pond);label('TAILINGS STORAGE FACILITY',139,3,38);
-// utilities buildings, pipes, roads, lights
-for(let i=0;i<4;i++){box(-5+i*10,2,34,7,4,7,white);box(-5+i*10,4.2,34,7,.5,7,steel)}
-label('WORKSHOP / WAREHOUSE',10,9,34);box(4,2,50,12,4,8,white);label('CONTROL ROOM',4,8,50);
-road([[-80,.3,5],[-40,.3,25],[0,.3,28],[40,.3,25],[90,.3,20],[135,.3,10]]);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9db5c2);
+scene.fog=new THREE.Fog(0x9db5c2,155,330);
+const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,900);
+camera.position.set(118,92,145);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+document.querySelector('#view').appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(12,5,0);controls.enableDamping=true;controls.dampingFactor=.06;controls.maxPolarAngle=Math.PI*.49;controls.minDistance=25;controls.maxDistance=270;
+scene.add(new THREE.HemisphereLight(0xeaf5ff,0x645640,2.05));
+const sun=new THREE.DirectionalLight(0xffedcf,3.1);sun.position.set(-70,130,85);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-170;sun.shadow.camera.right=170;sun.shadow.camera.top=170;sun.shadow.camera.bottom=-170;sun.shadow.bias=-.00025;scene.add(sun);
+const fill=new THREE.DirectionalLight(0xb9d9ee,.8);fill.position.set(90,55,-70);scene.add(fill);
+const M=(c,r=.65,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const mats={
+soil:M(0x9a6542,1),laterite:M(0x805239,1),rock:M(0x665b50,1),concrete:M(0x9b9b91,.9),steel:M(0x687985,.42,.72),steelDark:M(0x354550,.5,.65),yellow:M(0xe2ad35,.5,.35),yellow2:M(0xb77c20,.6,.25),tank:M(0x87969c,.45,.55),tankDark:M(0x52636b,.5,.5),water:M(0x3c8992,.28,.2),slurry:M(0x78664c,.8),white:M(0xd9ddd8,.75),roof:M(0x4b5c61,.8),rubber:M(0x20272a,.95),glass:new THREE.MeshStandardMaterial({color:0x8fc1d3,roughness:.18,metalness:.2,transparent:true,opacity:.65}),green:M(0x526b46,1),ore:M(0x5b4b3e,1)
+};
+function add(geo,mat,x=0,y=0,z=0,parent=scene){const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function box(x,y,z,a,b,c,mat=mats.concrete,parent=scene){return add(new THREE.BoxGeometry(a,b,c),mat,x,y,z,parent)}
+function cyl(x,y,z,r1,r2,h,mat=mats.steel,parent=scene,n=40){return add(new THREE.CylinderGeometry(r1,r2,h,n),mat,x,y,z,parent)}
+function beam(a,b,r=.12,mat=mats.steel,parent=scene){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A);const o=add(new THREE.CylinderGeometry(r,r,d.length(),10),mat,...A.clone().add(B).multiplyScalar(.5).toArray(),parent);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return o}
+function pipe(points,r=.16,mat=mats.yellow,parent=scene){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));return add(new THREE.TubeGeometry(curve,Math.max(24,points.length*10),r,10,false),mat,0,0,0,parent)}
+function label(t,x,y,z){const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');g.fillStyle='#081522dd';g.fillRect(0,0,512,96);g.strokeStyle='#c49a4a';g.lineWidth=3;g.strokeRect(3,3,506,90);g.fillStyle='#f3d99c';g.font='bold 34px Arial';g.fillText(t,18,61);const tex=new THREE.CanvasTexture(c);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));s.position.set(x,y,z);s.scale.set(15,2.8,1);s.userData.label=true;scene.add(s);return s}
+function railLine(points,mat=mats.yellow){for(let i=0;i<points.length-1;i++)beam(points[i],points[i+1],.055,mat)}
+function platform(x,y,z,w,d){box(x,y,z,w,.32,d,mats.steelDark);for(let xx of [-w/2,w/2])for(let zz of [-d/2,d/2])beam([x+xx,y,z+zz],[x+xx,y+1.1,z+zz],.07,mats.steel);railLine([[x-w/2,y+1.05,z-d/2],[x+w/2,y+1.05,z-d/2],[x+w/2,y+1.05,z+d/2],[x-w/2,y+1.05,z+d/2],[x-w/2,y+1.05,z-d/2]])}
+function ladder(x,y,z,h){for(let dx of [-.42,.42])beam([x+dx,y,z],[x+dx,y+h,z],.055,mats.yellow);for(let yy=.25;yy<h;yy+=.35)beam([x-.42,y+yy,z],[x+.42,y+yy,z],.04,mats.steelDark)}
+function tank(x,z,r,h,name,liquid=true){const g=new THREE.Group();scene.add(g);cyl(x,h/2,z,r,r,h,mats.tank,g);cyl(x,.28,z,r*1.01,r*1.01,.55,mats.tankDark,g);cyl(x,h+.08,z,r*1.015,r*1.015,.22,mats.steel,g);cyl(x,h-.5,z,r*.965,r*.965,.12,mats.steelDark,g);if(liquid)cyl(x,h*.47,z,r*.94,r*.94,.12,mats.water,g,48);
+for(let a=0;a<16;a++){let q=a*Math.PI/8;beam([x+Math.cos(q)*r*.99,.6,z+Math.sin(q)*r*.99],[x+Math.cos(q)*r*.99,h-.2,z+Math.sin(q)*r*.99],.035,mats.steelDark,g)}
+// tank roof bridge, drive and mixer
+beam([x-r*.88,h+.35,z],[x+r*.88,h+.35,z],.16,mats.yellow,g);box(x,h+.8,z,.95,.65,.95,mats.steelDark,g);cyl(x,h+1.18,z,.48,.48,.35,mats.yellow,g);cyl(x,h+1.55,z,.17,.17,.55,mats.steel,g);
+const shaft=cyl(x,h*.55,z,.105,.105,h*.95,mats.steelDark,g);shaft.userData.spin=true;
+for(let yy of [h*.28,h*.63]){const imp=box(x,yy,z,r*1.05,.13,.22,mats.yellow,g);imp.userData.spin=true;imp.userData.axis='y';}
+for(let i=0;i<4;i++){let a=i*Math.PI/2;beam([x+Math.cos(a)*(r+.05),.2,z+Math.sin(a)*(r+.05)],[x+Math.cos(a)*(r+.05),h-.2,z+Math.sin(a)*(r+.05)],.09,mats.steelDark,g)}
+platform(x,h+1.9,z,r*2.25,1.6);ladder(x+r*.82,.4,z+r*.82,h+1.3);
+label(name,x,h+5,z);return g}
+function conveyor(a,b,width=2){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),mid=A.clone().add(B).multiplyScalar(.5);const angle=Math.atan2(d.y,Math.hypot(d.x,d.z));const len=d.length();const group=new THREE.Group();scene.add(group);group.position.copy(mid);group.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(-d.x,0,-d.z).normalize().cross(new THREE.Vector3(0,1,0)).lengthSq()>.001?new THREE.Vector3(-d.x,0,-d.z).normalize().cross(new THREE.Vector3(0,1,0)):new THREE.Vector3(0,1,0)); // frame is built with beams below
+const dir=B.clone().sub(A).normalize(),side=new THREE.Vector3(0,0,1).cross(dir).normalize();const topA=A.clone().add(new THREE.Vector3(0,.35,0)),topB=B.clone().add(new THREE.Vector3(0,.35,0));
+beam(topA.toArray(),topB.toArray(),.13,mats.steelDark);beam(topA.clone().addScaledVector(side,width).toArray(),topB.clone().addScaledVector(side,width).toArray(),.13,mats.steelDark);beam(topA.clone().addScaledVector(side,-width).toArray(),topB.clone().addScaledVector(side,-width).toArray(),.13,mats.steelDark);
+pipe([topA.clone().addScaledVector(side,-width).add(new THREE.Vector3(0,.2,0)).toArray(),topB.clone().addScaledVector(side,-width).add(new THREE.Vector3(0,.2,0)).toArray()],.24,mats.rubber);
+for(let t=.12;t<.94;t+=.13){let p=A.clone().lerp(B,t);beam(p.clone().addScaledVector(side,-width).add(new THREE.Vector3(0,.2,0)).toArray(),p.clone().addScaledVector(side,width).add(new THREE.Vector3(0,.2,0)).toArray(),.07,mats.steel);beam(p.clone().addScaledVector(side,-width).add(new THREE.Vector3(0,.2,0)).toArray(),p.clone().add(new THREE.Vector3(0,-2,0)).toArray(),.09,mats.steelDark);beam(p.clone().addScaledVector(side,width).add(new THREE.Vector3(0,.2,0)).toArray(),p.clone().add(new THREE.Vector3(0,-2,0)).toArray(),.09,mats.steelDark)}
+beam(A.clone().add(new THREE.Vector3(0,-2,0)).toArray(),A.clone().add(new THREE.Vector3(0,.2,0)).toArray(),.14,mats.steelDark);beam(B.clone().add(new THREE.Vector3(0,-2,0)).toArray(),B.clone().add(new THREE.Vector3(0,.2,0)).toArray(),.14,mats.steelDark)}
+function building(x,z,w,h,d,title){box(x,h/2,z,w,h,d,mats.white);box(x,h+.18,z,w+.6,.35,d+.6,mats.roof);for(let xx of [-w*.3,0,w*.3])box(x+xx,h*.48,z-d/2-.025,w*.12,h*.55,.08,mats.glass);for(let xx of [-w/2+.3,w/2-.3])for(let zz of [-d/2+.3,d/2-.3])beam([x+xx,.2,z+zz],[x+xx,h+.2,z+zz],.12,mats.steelDark);label(title,x,h+3,z)}
+function truck(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(0,2,0,8,2.2,3.5,mats.yellow,g);box(-1.2,3.3,-.2,2.5,2.1,2.8,mats.glass,g);box(2.1,2.8,0,3.3,.22,3.5,mats.ore,g);for(let xx of [-2.7,2.7])for(let zz of [-2,2]){cyl(xx,1,zz,.9,.9,.65,mats.rubber,g,24).rotation.z=Math.PI/2;cyl(xx,1,zz,.38,.38,.68,mats.steel,g,20).rotation.z=Math.PI/2}return g}
+function excavator(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(0,.7,0,6,.9,3.1,mats.rubber,g);for(let xx of [-2.1,2.1]){cyl(xx,.75,0,.9,.9,3.3,mats.steelDark,g,32).rotation.x=Math.PI/2}box(0,2,0,3,1.6,2.7,mats.yellow,g);box(-.5,3.2,-.2,1.7,1.8,1.8,mats.glass,g);beam([1,3,0],[4,7,0],.42,mats.yellow,g);beam([4,7,0],[8,5,0],.3,mats.yellow,g);beam([8,5,0],[9,2.7,0],.18,mats.steelDark,g);beam([9,2.7,0],[10,2,0],.28,mats.steelDark,g)}
+// Ground: gently undulating lateritic site
+const geo=new THREE.PlaneGeometry(230,190,70,60);const pos=geo.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i);pos.setZ(i,Math.sin(x*.055)*.65+Math.cos(y*.07)*.48+Math.sin((x+y)*.025)*.5)}geo.computeVertexNormals();const terrain=add(geo,mats.soil,0,-.15,0);terrain.rotation.x=-Math.PI/2;terrain.receiveShadow=true;
+// earthwork berms and graded haul road
+for(let i=0;i<8;i++){const x=-90+i*3.3;const berm=add(new THREE.CylinderGeometry(2.4+i*.45,3+i*.45,1.4,64,1,true),mats.laterite,x,-.2,-42);berm.scale.z=.78;berm.rotation.x=0}
+pipe([[-104,.5,-70],[-90,.4,-58],[-75,.4,-42],[-55,.5,-25],[-34,.5,-16]],3.3,mats.rock);
+label('OPEN PIT · MINING AREA',-69,23,-42);
+excavator(-75,-47);truck(-94,-58);truck(-54,-31);
+// ROM pad and coarse ore pile
+box(-39,.35,-17,20,.7,17,mats.concrete);const pile=add(new THREE.SphereGeometry(1,32,20),mats.ore,-39,2.1,-17);pile.scale.set(10,3.5,7);label('ROM STOCKPILE',-39,8,-28);
+// Primary crushing station: hopper, jaw crusher, support steel and discharge chute
+box(-18,.4,-15,20,.8,16,mats.concrete);for(let xx of [-25,-11])for(let zz of [-20,-10])beam([xx,.8,zz],[xx,13,zz],.24,mats.steelDark);
+for(let y of [4,8,12]){beam([-25,y,-20],[-11,y,-20],.16,mats.steel);beam([-25,y,-10],[-11,y,-10],.16,mats.steel);beam([-25,y,-20],[-25,y,-10],.16,mats.steel)}
+// feed hopper as tapered frustum
+add(new THREE.CylinderGeometry(2.3,4.7,5,4,1,true),mats.yellow,-18,12,-15).rotation.y=Math.PI/4;
+box(-18,6,-15,5,3.4,5,mats.steelDark);box(-18,4,-15,3.6,.45,3.6,mats.yellow);cyl(-18,2.5,-15,1.7,1.7,2,mats.steelDark);
+label('PRIMARY CRUSHER',-18,19,-15);
+conveyor([-17,3,-15],[-2,8,-15],1.4);
+// screen and transfer chute
+box(-2,8,-15,8,1.2,5,mats.steelDark);for(let i=0;i<8;i++)beam([-5+i*.85,8.7,-17],[-5+i*.85,8.7,-13],.035,mats.yellow);
+// Ball mill on concrete plinth with trunnions, girth gear, motor and guards
+box(13,.45,-14,28,.9,18,mats.concrete);for(let x of [5,21]){box(x,2.1,-14,2.5,3.4,10,mats.steelDark);cyl(x,3.6,-14,2.4,2.4,2.3,mats.steel)}
+const mill=cyl(13,4.1,-14,4.3,4.3,15,mats.tank);mill.rotation.z=Math.PI/2;
+for(let x of [6.3,19.7]){const ring=add(new THREE.TorusGeometry(4.18,.22,12,64),mats.yellow,x,4.1,-14);ring.rotation.y=Math.PI/2}
+for(let x of [7,19]){cyl(x,4.1,-14,1.25,1.25,1.4,mats.steelDark).rotation.z=Math.PI/2}
+box(13,1.4,-21,5,2.3,3,mats.steelDark);box(13,2.8,-21,3,1,2,mats.yellow);label('SAG / BALL MILL',13,12,-14);
+for(let i=0;i<3;i++){const x=25+i*3.3;cyl(x,3.6,-10,1.2,1.2,5.8,mats.tank);cyl(x,6.7,-10,1.45,1.45,.3,mats.steel);pipe([[x,6.8,-10],[x,8,-10],[x+1,8,-10]],.12,mats.yellow)}label('CYCLONE CLUSTER',28,11,-10);
+conveyor([21,7,-14],[34,5,0],1.1);
+// Pre-leach thickener and CIL train
+box(38,.4,5,66,.8,34,mats.concrete);tank(34,1,5.2,7,'PRE-LEACH TANK');
+const cil=[];for(let i=0;i<7;i++){const x=43+i*7.2;cil.push(tank(x,1,3.35,7,'CIL TANK '+(i+1)));}
+// intertank launders and process pipe rack
+for(let i=0;i<6;i++){const x=46.6+i*7.2;pipe([[x,6.1,-2.2],[x+1.3,6.1,-2.2],[x+1.3,6.1,4.2]],.13,mats.yellow)}
+for(let z of [-6,8]){beam([39,11,z],[91,11,z],.16,mats.steel);for(let x=40;x<92;x+=6)beam([x,0,z],[x,11,z],.14,mats.steelDark)}
+pipe([[33,4,6],[38,4,6],[38,4,11],[91,4,11]],.22,mats.water);
+label('CARBON-IN-LEACH CIRCUIT',65,19,-8);
+// pumps, motors and reagent skids
+for(let i=0;i<4;i++){const x=39+i*3.2;box(x,1,17,2.1,1.8,2.4,mats.steelDark);cyl(x,2.1,17,.72,.72,1.1,mats.yellow);cyl(x+1.15,1.3,17,.45,.45,.65,mats.steel)}
+for(let i=0;i<3;i++){cyl(39+i*5,3,24,1.25,1.25,5,mats.white);cyl(39+i*5,5.6,24,1.3,1.3,.2,mats.steel);ladder(40+i*5,.5,25,4)}
+label('REAGENT PREPARATION & PUMPS',46,10,27);
+// Carbon safety screen, elution columns, heater and electrowinning room
+box(101,.45,-1,25,.9,21,mats.concrete);building(99,-1,17,8,15,'ELUTION AREA');
+for(let i=0;i<3;i++){cyl(94+i*4,5,-2,1.05,1.05,7,mats.tank);cyl(94+i*4,8.6,-2,1.2,1.2,.25,mats.yellow);pipe([[94+i*4,8.7,-2],[94+i*4,10,-2],[100,10,-2]],.1,mats.yellow)}
+cyl(108,3,-4,1.6,1.6,5,mats.steelDark);label('ELUTION COLUMNS',99,14,-10);
+building(123,-1,14,7,13,'ELECTROWINNING');box(123,2,-1,5,1.2,4,mats.steelDark);for(let i=0;i<8;i++)box(121+i*.55,2.8,-1, .12,1.2,2.5,mats.yellow);
+building(143,-1,12,7,11,'SECURE GOLD ROOM');box(143,1.3,-1,2.6,.8,1.1,mats.yellow);
+// Tailings thickener with rake bridge and surrounding launder
+box(103,.35,40,28,.7,23,mats.concrete);cyl(104,2.4,39,8,8,3.5,mats.tank);cyl(104,4.25,39,8.15,8.15,.22,mats.steel);cyl(104,4.4,39,7.7,7.7,.12,mats.water);beam([96,5,39],[112,5,39],.2,mats.yellow);cyl(104,5.9,39,.7,.7,1.5,mats.steelDark);beam([104,5.1,39],[111,4.6,39],.12,mats.steelDark);label('TAILINGS THICKENER',104,10,39);
+const pond=add(new THREE.CircleGeometry(16,64),mats.water,143,.05,39);pond.rotation.x=-Math.PI/2;const berm=add(new THREE.RingGeometry(16,19,64),mats.laterite,143,.1,39);berm.rotation.x=-Math.PI/2;label('TAILINGS STORAGE FACILITY',143,3,39);
+// Utility buildings and pipe racks
+building(2,36,15,6,10,'CONTROL ROOM');building(-17,36,17,6,11,'WORKSHOP');building(22,36,15,6,10,'WAREHOUSE');
+for(let z of [30,32]){beam([-3,1,z],[35,1,z],.14,mats.steel);for(let x=-2;x<36;x+=4)beam([x,.3,z],[x,6,z],.1,mats.steelDark)}
+for(let i=0;i<4;i++)pipe([[0,3,30+i*.7],[15,3,30+i*.7],[27,4,28]],.11,i%2?mats.yellow:mats.water);
+// Roads, fences, vegetation
+pipe([[-100,.15,5],[-83,.2,20],[-48,.2,29],[-10,.2,28],[30,.2,29],[70,.2,26],[110,.2,22],[143,.2,12]],2.1,mats.rock);
+for(let i=0;i<70;i++){const x=-110+(i*37%220),z=-85+(i*53%165);if((x>-30&&x<95&&z>-25&&z<30)|| (x>-90&&x<-35&&z>-70&&z<-10))continue;const trunk=cyl(x,.7,z,.16,.22,1.4,mats.yellow2);const crown=add(new THREE.ConeGeometry(1.5,4,7),mats.green,x,3,z);crown.scale.set(1.1,1,1.1)}
 const labels=scene.children.filter(o=>o.userData.label);
-let night=false;document.querySelector('#day').onclick=()=>{night=!night;scene.background.set(night?0x07111b:0x9bb4c2);scene.fog.color.set(night?0x07111b:0x9bb4c2);sun.intensity=night?.35:3;};
+let night=false;document.querySelector('#day').onclick=()=>{night=!night;scene.background.set(night?0x101a29:0x9db5c2);scene.fog.color.set(night?0x101a29:0x9db5c2);sun.intensity=night?.45:3.1;};
 document.querySelector('#labels').onclick=()=>labels.forEach(o=>o.visible=!o.visible);
-const cams={overview:[[95,75,110],[0,4,0]],mine:[[-95,65,60],[-55,3,-30]],crush:[[-38,28,35],[-20,4,-15]],cil:[[62,48,58],[62,3,0]],gold:[[145,35,32],[120,2,0]]};
-document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{let a=cams[b.dataset.cam];camera.position.set(...a[0]);controls.target.set(...a[1]);controls.update();});
-const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElement.addEventListener('click',e=>{mouse.x=e.clientX/innerWidth*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(mouse,camera);let hits=ray.intersectObjects(scene.children,true);if(hits.length){let p=hits[0].object.position;document.querySelector('#detail').textContent='Selected plant component. Use the camera presets to explore the process area and orbit to inspect the equipment.'}});
+const cams={overview:[[125,105,155],[20,5,0]],mine:[[-118,70,60],[-70,5,-42]],crush:[[-35,35,35],[-12,5,-15]],cil:[[66,58,75],[66,5,1]],gold:[[151,40,35],[123,3,-1]]};
+document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{const a=cams[b.dataset.cam];camera.position.set(...a[0]);controls.target.set(...a[1]);controls.update()});
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElement.addEventListener('click',e=>{mouse.x=e.clientX/innerWidth*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(scene.children,true);if(hits.length)document.querySelector('#detail').textContent='Plant structure selected. Orbit, zoom and use the camera presets to inspect the equipment.'});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-function animate(){requestAnimationFrame(animate);let t=performance.now()*.001;agitators.forEach((o,i)=>o.rotation.y=t*(i%2?1:-1));controls.update();renderer.render(scene,camera)}animate();
+function animate(){requestAnimationFrame(animate);const t=performance.now()*.001;cil.forEach((g,i)=>g.children.forEach(o=>{if(o.userData.spin)o.rotation.y=t*(i%2?1:-1)}));controls.update();renderer.render(scene,camera)}animate();
 </script></body></html>
