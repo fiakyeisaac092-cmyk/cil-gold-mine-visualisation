@@ -116,6 +116,42 @@ for(let i=0;i<4;i++)pipe([[0,3,30+i*.7],[15,3,30+i*.7],[27,4,28]],.11,i%2?mats.y
 // Roads, fences, vegetation
 pipe([[-100,.15,5],[-83,.2,20],[-48,.2,29],[-10,.2,28],[30,.2,29],[70,.2,26],[110,.2,22],[143,.2,12]],2.1,mats.rock);
 for(let i=0;i<70;i++){const x=-110+(i*37%220),z=-85+(i*53%165);if((x>-30&&x<95&&z>-25&&z<30)|| (x>-90&&x<-35&&z>-70&&z<-10))continue;const trunk=cyl(x,.7,z,.16,.22,1.4,mats.yellow2);const crown=add(new THREE.ConeGeometry(1.5,4,7),mats.green,x,3,z);crown.scale.set(1.1,1,1.1)}
+
+function operator(x,y,z,pose='standing',vestColor=0xf18a24){
+ const g=new THREE.Group();g.position.set(x,y,z);scene.add(g);
+ const vest=M(vestColor,.72),skin=M(0x986b4e,.85),trousers=M(0x263746,.85),boots=M(0x171d21,.9),helmet=M(0xf0bd32,.45),reflect=M(0xf4df80,.5);
+ // boots and legs
+ box(-.16,.13,0,.22,.26,.34,boots,g);box(.16,.13,0,.22,.26,.34,boots,g);
+ beam([-.16,.28,0],[-.16,.83,0],.105,trousers,g);beam([.16,.28,0],[.16,.83,0],.105,trousers,g);
+ // torso, high-visibility vest and reflective bands
+ box(0,1.12,0,.55,.62,.3,vest,g);box(0,1.1,.158,.06,.57,.018,reflect,g);
+ box(0,.91,.166,.48,.055,.025,reflect,g);box(0,1.34,.166,.48,.055,.025,reflect,g);
+ // neck, head, helmet and eye protection
+ cyl(0,1.49,0,.09,.09,.13,skin,g,12);
+ const head=add(new THREE.SphereGeometry(.16,16,12),skin,0,1.69,0,g);
+ add(new THREE.SphereGeometry(.19,16,10,0,Math.PI*2,0,Math.PI/2),helmet,0,1.82,0,g);
+ box(0,1.72,.145,.25,.045,.035,mats.glass,g);
+ // arms and gloves, angled slightly as if monitoring equipment
+ const armY=pose==='working'?1.25:1.28;
+ beam([-.29,armY,0],[-.43,1.02,.05],.075,vest,g);
+ beam([-.43,1.02,.05],[-.39,.83,.12],.06,skin,g);
+ beam([.29,armY,0],[.43,1.08,.12],.075,vest,g);
+ beam([.43,1.08,.12],[.55,1.12,.2],.06,skin,g);
+ // boots toe caps
+ box(-.16,.08,.09,.23,.12,.35,boots,g);box(.16,.08,.09,.23,.12,.35,boots,g);
+ g.userData.operator=true;return g;
+}
+const crew=[
+ [-30,0,-5,'working',0xf28c28],[-7,0,-8,'standing',0xf2c230],
+ [31,0,11,'standing',0xf28c28],[41,0,12,'working',0xf2c230],
+ [56,0,12,'standing',0xf28c28],[72,0,12,'working',0xf2c230],
+ [88,0,10,'standing',0xf2c230],[96,0,-12,'working',0xf28c28],
+ [116,0,9,'standing',0xf2c230],[136,0,8,'standing',0xf28c28],
+ [4,0,29,'standing',0xf2c230],[15,0,31,'working',0xf28c28],
+ [102,0,29,'standing',0xf2c230],[110,0,47,'working',0xf28c28],
+ [-67,0,-34,'standing',0xf2c230]
+];
+crew.forEach(p=>operator(...p));
 const labels=scene.children.filter(o=>o.userData.label);
 let night=false;document.querySelector('#day').onclick=()=>{night=!night;scene.background.set(night?0x101a29:0x9db5c2);scene.fog.color.set(night?0x101a29:0x9db5c2);sun.intensity=night?.45:3.1;};
 document.querySelector('#labels').onclick=()=>labels.forEach(o=>o.visible=!o.visible);
